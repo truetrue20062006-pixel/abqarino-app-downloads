@@ -1,0 +1,30 @@
+name: Publish Abqarino APK
+
+on:
+  push:
+    paths:
+      - ".github/workflows/publish-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK from Expo
+        run: |
+          curl -L --fail --retry 3 -o abqarino.apk "https://expo.dev/artifacts/eas/sGh5wa9jyVlw4umcPkUmNyTtp9Djfa-sc9uyMEOGITM.apk"
+          ls -lh abqarino.apk
+          file abqarino.apk
+          test "$(stat -c%s abqarino.apk)" -gt 1000000
+      - name: Publish permanent release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.0.0 abqarino.apk --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create v1.0.0 abqarino.apk --repo "$GITHUB_REPOSITORY" --title "Abqarino Android" --notes "Download abqarino.apk"
+          fi
